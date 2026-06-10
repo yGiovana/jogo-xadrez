@@ -1,4 +1,38 @@
 package Tabuleiro;
 
+// Posição das peças de xadrez
+
 public class Posicao {
+
+    private int linha;
+    private int coluna;
+
+    public Posicao(int l, int c) {
+        this.linha = l;
+        this.coluna = c;
+    }
+
+    public int getLinha() {
+        return linha;
+    }
+
+    public void setLinha(int linha) {
+        this.linha = linha;
+    }
+
+    public int getColuna() {
+        return coluna;
+    }
+
+    public void setColuna(int coluna) {
+        this.coluna = coluna;
+    }
+
+    @Override
+    public String toString() {
+        return "Posicao{" +
+                "linha=" + linha +
+                ", coluna=" + coluna +
+                '}';
+    }
 }
