@@ -32,8 +32,13 @@ package Tabuleiro;
             return pecas[linha][coluna];
         }
 
-        public Peca peca(Posicao posicao) {
-            return pecas[posicao.getLinha()][posicao.getColuna()];
+        public Peca peca(Posicao p) {
+            return pecas[p.getLinha()][p.getColuna()];
+        }
+
+        public void colocarPeca(Peca peca, Posicao p) {
+            pecas[p.getLinha()][p.getColuna()] = peca;
+            peca.posicao = p;
         }
 
         @Override
