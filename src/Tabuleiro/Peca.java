@@ -1,7 +1,4 @@
 package Tabuleiro;
-
-//Peças do xadrez
-
 public class Peca {
 
     protected Posicao posicao;
@@ -11,7 +8,7 @@ public class Peca {
         this.tabuleiro = t;
     }
 
-    private Tabuleiro getTabuleiro() {
+    protected Tabuleiro getTabuleiro() {
         return tabuleiro;
     }
 }
