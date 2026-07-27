@@ -1,19 +1,40 @@
 package Jogatina;
-import Tabuleiro.Posicao;
-import Tabuleiro.Tabuleiro;
+import Xadrez.posicaoXadrez;
 import Xadrez.partidaXadrez;
+import Xadrez.xadrezExcecao;
+
+import java.util.InputMismatchException;
+import java.util.Scanner;
 
 public class Partida {
     public static void main(String[] args) {
 
-        Posicao posicao = new Posicao(1, 2);
-        System.out.println(posicao);
+        Scanner sc = new Scanner(System.in);
+        partidaXadrez partida = new partidaXadrez();
 
-        Tabuleiro tabuleiro = new Tabuleiro(4,4);
-        System.out.println(tabuleiro);
+        while (true) {
+            try {
+                Interface.verTabuleiro(partida.getPecas());
+                System.out.println();
+                System.out.println("Turno: " + partida.getTurno());
+                System.out.println("Aguardando jogador: " + partida.getJogadorAtual());
 
-        partidaXadrez partidaXadrez = new partidaXadrez();
-        Interface.verTabuleiro(partidaXadrez.getPecas());
+                System.out.print("Origem: ");
+                posicaoXadrez origem = Interface.lerPosicaoXadrez(sc);
+
+                boolean[][] movimentosPossiveis = partida.movimentosPossiveis(origem);
+                System.out.println();
+                Interface.verTabuleiro(partida.getPecas(), movimentosPossiveis);
+
+                System.out.print("Destino: ");
+                posicaoXadrez destino = Interface.lerPosicaoXadrez(sc);
+
+                partida.performarMovimentoXadrez(origem, destino);
+
+            } catch (xadrezExcecao | InputMismatchException e) {
+                System.out.println(e.getMessage());
+                System.out.println();
+            }
+        }
     }
-
 }

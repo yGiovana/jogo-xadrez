@@ -53,6 +53,19 @@ public class Tabuleiro {
         return peca(p) != null;
     }
 
+    public Peca removerPeca(Posicao p) {
+        if (!posicaoExiste(p)) {
+            throw new tabuleiroExcecao("Posição não existe no tabuleiro");
+        }
+        if (!haUmaPeca(p)) {
+            return null;
+        }
+        Peca aux = peca(p);
+        aux.posicao = null;
+        pecas[p.getLinha()][p.getColuna()] = null;
+        return aux;
+    }
+
     @Override
     public String toString() {
         return "Tabuleiro{" +
@@ -61,5 +74,3 @@ public class Tabuleiro {
                 '}';
     }
 }
-
-
