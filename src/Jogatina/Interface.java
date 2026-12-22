@@ -23,6 +23,17 @@ public class Interface {
         }
     }
 
+    public static char lerPecaPromocao(Scanner sc) {
+        while (true) {
+            System.out.print("Promover para (D = rainha, T = torre, B = bispo, C = cavalo): ");
+            String s = sc.nextLine().trim().toUpperCase();
+            if (s.length() == 1 && "DTBC".contains(s)) {
+                return s.charAt(0);
+            }
+            System.out.println("Opção inválida.");
+        }
+    }
+
     public static void verTabuleiro(pecaXadrez[][] pecas) {
         verTabuleiro(pecas, new boolean[pecas.length][pecas.length]);
     }

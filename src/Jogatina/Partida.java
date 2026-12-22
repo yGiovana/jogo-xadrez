@@ -38,7 +38,12 @@ public class Partida {
                 System.out.print("Destino: ");
                 posicaoXadrez destino = Interface.lerPosicaoXadrez(sc);
 
-                partida.performarMovimentoXadrez(origem, destino);
+                if (partida.ehPromocao(origem, destino)) {
+                    char promocao = Interface.lerPecaPromocao(sc);
+                    partida.performarMovimentoXadrez(origem, destino, promocao);
+                } else {
+                    partida.performarMovimentoXadrez(origem, destino);
+                }
 
             } catch (xadrezExcecao | InputMismatchException e) {
                 System.out.println(e.getMessage());

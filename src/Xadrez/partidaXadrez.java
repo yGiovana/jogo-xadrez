@@ -17,6 +17,8 @@ public class partidaXadrez {
     private boolean xeque;
     private boolean xequeMate;
     private boolean empate;
+    // casa que um peão acabou de pular ao andar duas casas (null se não houver)
+    private Posicao casaEnPassant;
 
     public partidaXadrez() {
         tabuleiro = new Tabuleiro(8, 8);
@@ -65,55 +67,195 @@ public class partidaXadrez {
         return movimentosLegais(posicao);
     }
 
-    // executa a jogada (origem -> destino), troca o turno e devolve a peça capturada (ou null)
-    public pecaXadrez performarMovimentoXadrez(posicaoXadrez posicaoOrigem, posicaoXadrez posicaoDestino) {
+    // diz se a jogada leva um peão até a última linha
+    public boolean ehPromocao(posicaoXadrez posicaoOrigem, posicaoXadrez posicaoDestino) {
         Posicao origem = posicaoOrigem.toPosicao();
         Posicao destino = posicaoDestino.toPosicao();
 
         validarPosicaoDeOrigem(origem);
         validarPosicaoDeDestino(origem, destino);
 
-        Peca pecaCapturada = fazerMovimento(origem, destino);
-        promoverPeao(destino);
+        return ehPromocao(origem, destino);
+    }
 
+    private boolean ehPromocao(Posicao origem, Posicao destino) {
+        return tabuleiro.peca(origem) instanceof Peao
+                && (destino.getLinha() == 0 || destino.getLinha() == tabuleiro.getLinha() - 1);
+    }
+
+    // se a jogada for uma promoção, o peão vira rainha
+    public pecaXadrez performarMovimentoXadrez(posicaoXadrez posicaoOrigem, posicaoXadrez posicaoDestino) {
+        return performarMovimentoXadrez(posicaoOrigem, posicaoDestino, 'D');
+    }
+
+    // executa a jogada (origem -> destino), troca o turno e devolve a peça capturada (ou null)
+    // promocao: D (rainha), T (torre), B (bispo) ou C (cavalo), usada só quando o peão é promovido
+    public pecaXadrez performarMovimentoXadrez(posicaoXadrez posicaoOrigem, posicaoXadrez posicaoDestino, char promocao) {
+        Posicao origem = posicaoOrigem.toPosicao();
+        Posicao destino = posicaoDestino.toPosicao();
+
+        validarPosicaoDeOrigem(origem);
+        validarPosicaoDeDestino(origem, destino);
+
+        pecaXadrez pecaPromovida = ehPromocao(origem, destino) ? criarPecaPromovida(promocao) : null;
+
+        Peca pecaCapturada = fazerMovimento(origem, destino);
+
+        if (pecaPromovida != null) {
+            tabuleiro.removerPeca(destino);
+            tabuleiro.colocarPeca(pecaPromovida, destino);
+        }
+
+        atualizarEnPassant(origem, destino);
         trocarTurno();
         atualizarSituacao();
 
         return (pecaXadrez) pecaCapturada;
     }
 
+    private pecaXadrez criarPecaPromovida(char letra) {
+        switch (Character.toUpperCase(letra)) {
+            case 'D': return new Rainha(tabuleiro, jogadorAtual);
+            case 'T': return new Torre(tabuleiro, jogadorAtual);
+            case 'B': return new Bispo(tabuleiro, jogadorAtual);
+            case 'C': return new Cavalo(tabuleiro, jogadorAtual);
+            default: throw new xadrezExcecao("Peça de promoção inválida. Use D, T, B ou C.");
+        }
+    }
+
+    private void atualizarEnPassant(Posicao origem, Posicao destino) {
+        boolean andouDuasCasas = Math.abs(destino.getLinha() - origem.getLinha()) == 2;
+
+        if (tabuleiro.peca(destino) instanceof Peao && andouDuasCasas) {
+            casaEnPassant = new Posicao((origem.getLinha() + destino.getLinha()) / 2, origem.getColuna());
+        } else {
+            casaEnPassant = null;
+        }
+    }
+
+    private boolean ehCasaEnPassant(Posicao posicao) {
+        return casaEnPassant != null
+                && casaEnPassant.getLinha() == posicao.getLinha()
+                && casaEnPassant.getColuna() == posicao.getColuna();
+    }
+
     private Peca fazerMovimento(Posicao origem, Posicao destino) {
-        Peca p = tabuleiro.removerPeca(origem);
+        pecaXadrez p = (pecaXadrez) tabuleiro.removerPeca(origem);
         Peca pecaCapturada = tabuleiro.removerPeca(destino);
+
+        // en passant: o peão capturado está ao lado da origem, e não no destino
+        if (p instanceof Peao && pecaCapturada == null && origem.getColuna() != destino.getColuna()) {
+            pecaCapturada = tabuleiro.removerPeca(new Posicao(origem.getLinha(), destino.getColuna()));
+        }
+
         tabuleiro.colocarPeca(p, destino);
+        p.aumentarMovimentos();
+
+        if (ehRoque(p, origem, destino)) {
+            Posicao torre = origemDaTorre(origem, destino);
+            fazerMovimento(torre, destinoDaTorre(origem, destino));
+        }
+
         return pecaCapturada;
     }
 
     private void desfazerMovimento(Posicao origem, Posicao destino, Peca pecaCapturada) {
-        Peca p = tabuleiro.removerPeca(destino);
+        pecaXadrez p = (pecaXadrez) tabuleiro.removerPeca(destino);
         tabuleiro.colocarPeca(p, origem);
+        p.diminuirMovimentos();
+
+        if (ehRoque(p, origem, destino)) {
+            Posicao torre = origemDaTorre(origem, destino);
+            desfazerMovimento(torre, destinoDaTorre(origem, destino), null);
+        }
+
         if (pecaCapturada != null) {
-            tabuleiro.colocarPeca(pecaCapturada, destino);
+            boolean foiEnPassant = p instanceof Peao && ehCasaEnPassant(destino);
+            tabuleiro.colocarPeca(pecaCapturada,
+                    foiEnPassant ? new Posicao(origem.getLinha(), destino.getColuna()) : destino);
         }
     }
 
-    // tira dos movimentos da peça aqueles que deixariam o próprio rei em xeque
+    // no roque o rei anda duas casas para o lado
+    private boolean ehRoque(pecaXadrez p, Posicao origem, Posicao destino) {
+        return p instanceof Rei && Math.abs(destino.getColuna() - origem.getColuna()) == 2;
+    }
+
+    private Posicao origemDaTorre(Posicao origemRei, Posicao destinoRei) {
+        boolean paraDireita = destinoRei.getColuna() > origemRei.getColuna();
+        return new Posicao(origemRei.getLinha(), paraDireita ? tabuleiro.getColuna() - 1 : 0);
+    }
+
+    // a torre fica na casa que o rei pulou
+    private Posicao destinoDaTorre(Posicao origemRei, Posicao destinoRei) {
+        return new Posicao(origemRei.getLinha(), (origemRei.getColuna() + destinoRei.getColuna()) / 2);
+    }
+
+    // movimentos da peça mais as jogadas especiais, sem os que deixariam o próprio rei em xeque
     private boolean[][] movimentosLegais(Posicao origem) {
         pecaXadrez peca = (pecaXadrez) tabuleiro.peca(origem);
         boolean[][] mat = peca.movimentosPossiveis();
 
+        if (peca instanceof Rei) {
+            adicionarRoque(mat, origem, peca, 1);
+            adicionarRoque(mat, origem, peca, -1);
+        } else if (peca instanceof Peao) {
+            adicionarEnPassant(mat, origem, peca);
+        }
+
         for (int i = 0; i < mat.length; i++) {
             for (int j = 0; j < mat[i].length; j++) {
-                if (mat[i][j]) {
-                    Posicao destino = new Posicao(i, j);
-                    Peca pecaCapturada = fazerMovimento(origem, destino);
-                    mat[i][j] = !estaEmXeque(peca.getCor());
-                    desfazerMovimento(origem, destino, pecaCapturada);
+                if (mat[i][j] && deixaReiEmXeque(origem, new Posicao(i, j), peca.getCor())) {
+                    mat[i][j] = false;
                 }
             }
         }
 
         return mat;
+    }
+
+    // simula a jogada, confere o rei e desfaz
+    private boolean deixaReiEmXeque(Posicao origem, Posicao destino, Cor cor) {
+        Peca pecaCapturada = fazerMovimento(origem, destino);
+        boolean emXeque = estaEmXeque(cor);
+        desfazerMovimento(origem, destino, pecaCapturada);
+        return emXeque;
+    }
+
+    // direcao: 1 para o roque pequeno (lado do rei) e -1 para o grande (lado da rainha)
+    private void adicionarRoque(boolean[][] mat, Posicao origem, pecaXadrez rei, int direcao) {
+        if (rei.jaMoveu() || estaEmXeque(rei.getCor())) {
+            return;
+        }
+
+        int linha = origem.getLinha();
+        int colunaTorre = direcao == 1 ? tabuleiro.getColuna() - 1 : 0;
+        pecaXadrez torre = (pecaXadrez) tabuleiro.peca(linha, colunaTorre);
+
+        if (!(torre instanceof Torre) || torre.getCor() != rei.getCor() || torre.jaMoveu()) {
+            return;
+        }
+
+        for (int coluna = origem.getColuna() + direcao; coluna != colunaTorre; coluna += direcao) {
+            if (tabuleiro.peca(linha, coluna) != null) {
+                return;
+            }
+        }
+
+        // o rei não pode passar por uma casa atacada
+        if (!deixaReiEmXeque(origem, new Posicao(linha, origem.getColuna() + direcao), rei.getCor())) {
+            mat[linha][origem.getColuna() + 2 * direcao] = true;
+        }
+    }
+
+    private void adicionarEnPassant(boolean[][] mat, Posicao origem, pecaXadrez peao) {
+        int direcao = peao.getCor() == Cor.BRANCO ? -1 : 1;
+
+        if (casaEnPassant != null
+                && casaEnPassant.getLinha() == origem.getLinha() + direcao
+                && Math.abs(casaEnPassant.getColuna() - origem.getColuna()) == 1) {
+            mat[casaEnPassant.getLinha()][casaEnPassant.getColuna()] = true;
+        }
     }
 
     private boolean temMovimentoLegal(Posicao origem) {
@@ -170,17 +312,6 @@ public class partidaXadrez {
         xeque = estaEmXeque(jogadorAtual);
         xequeMate = xeque && !temJogada;
         empate = !xeque && !temJogada;
-    }
-
-    // peão que chega na última linha vira rainha
-    private void promoverPeao(Posicao posicao) {
-        pecaXadrez p = (pecaXadrez) tabuleiro.peca(posicao);
-        int ultimaLinha = p.getCor() == Cor.BRANCO ? 0 : tabuleiro.getLinha() - 1;
-
-        if (p instanceof Peao && posicao.getLinha() == ultimaLinha) {
-            tabuleiro.removerPeca(posicao);
-            tabuleiro.colocarPeca(new Rainha(tabuleiro, p.getCor()), posicao);
-        }
     }
 
     private void validarPosicaoDeOrigem(Posicao posicao) {

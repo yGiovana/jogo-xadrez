@@ -6,6 +6,7 @@ import Tabuleiro.Tabuleiro;
 public abstract class pecaXadrez extends Peca {
 
     private Cor cor;
+    private int quantidadeMovimentos;
 
     public pecaXadrez(Tabuleiro t, Cor c) {
         super(t);
@@ -14,6 +15,19 @@ public abstract class pecaXadrez extends Peca {
 
     public Cor getCor() {
         return cor;
+    }
+
+    // o roque só vale para rei e torre que ainda não se moveram
+    boolean jaMoveu() {
+        return quantidadeMovimentos > 0;
+    }
+
+    void aumentarMovimentos() {
+        quantidadeMovimentos++;
+    }
+
+    void diminuirMovimentos() {
+        quantidadeMovimentos--;
     }
 
     public abstract boolean[][] movimentosPossiveis();
