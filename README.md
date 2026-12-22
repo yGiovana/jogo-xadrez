@@ -24,7 +24,9 @@ Peças **brancas em maiúsculo** e **pretas em minúsculo**:
 - Controle de turnos e mensagens para jogadas inválidas
 - Xeque, xeque-mate e empate por afogamento
 - Bloqueio de jogadas que deixam o próprio rei em xeque
-- Promoção automática do peão a rainha
+- Roque pequeno e grande
+- En passant
+- Promoção do peão com escolha da peça: rainha, torre, bispo ou cavalo
 
 ## Como rodar
 
@@ -45,12 +47,22 @@ No IntelliJ IDEA, abra a pasta do projeto e execute a classe `Jogatina.Partida`.
 2. Veja as casas marcadas com `*`.
 3. Digite o destino, por exemplo `e4`.
 
+Para fazer o roque, mova o rei duas casas para o lado: `e1` e depois `g1` ou `c1`.
+
+## Testes
+
+As regras são verificadas com JUnit 5. Com o Maven instalado:
+
+```bash
+mvn test
+```
+
 ## Estrutura
 
 | Pacote | Responsabilidade |
 |---|---|
 | `Tabuleiro` | Tabuleiro, posições e peça genérica, sem regras de xadrez |
-| `Xadrez` | Regras da partida: turnos, xeque, xeque-mate e promoção |
+| `Xadrez` | Regras da partida: turnos, xeque, xeque-mate, roque, en passant e promoção |
 | `pecasXadrez` | Movimento de cada peça |
 | `Jogatina` | Entrada e saída no terminal |
 
@@ -60,10 +72,3 @@ No IntelliJ IDEA, abra a pasta do projeto e execute a classe `Jogatina.Partida`.
 - **Polimorfismo:** cada peça implementa seu próprio `movimentosPossiveis()`
 - **Encapsulamento:** as regras ficam em `partidaXadrez`, separadas da interface
 - **Exceções personalizadas:** `tabuleiroExcecao` e `xadrezExcecao`
-
-## Próximos passos
-
-- [ ] Roque
-- [ ] En passant
-- [ ] Escolha da peça na promoção
-- [ ] Testes automatizados
