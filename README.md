@@ -1,4 +1,4 @@
-# ♟️ Jogo de Xadrez em Java
+# ♟️ Jogo de Xadrez 
 
 Xadrez para dois jogadores no terminal, feito em Java puro para praticar **orientação a objetos**.
 
