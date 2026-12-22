@@ -8,7 +8,7 @@ public class posicaoXadrez {
 
     public posicaoXadrez(char coluna, int linha) {
         if (coluna < 'a' || coluna > 'h' || linha < 1 || linha > 8) {
-            throw new xadrezExcecao("Erro ao instanciar PosicaoXadrez.");
+            throw new xadrezExcecao("Posição inválida. Use de a1 até h8.");
         }
         this.coluna = coluna;
         this.linha = linha;

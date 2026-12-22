@@ -22,7 +22,6 @@ public class Bispo extends pecaXadrez {
         Posicao p = new Posicao(0, 0);
 
         int[][] direcoes = {
-                {-1, 0}, {1, 0}, {0, -1}, {0, 1},
                 {-1, -1}, {-1, 1}, {1, -1}, {1, 1}
         };
 

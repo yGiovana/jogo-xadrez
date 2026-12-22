@@ -1,5 +1,6 @@
 package Jogatina;
 
+import Xadrez.Cor;
 import Xadrez.posicaoXadrez;
 import Xadrez.pecaXadrez;
 import Xadrez.xadrezExcecao;
@@ -10,8 +11,8 @@ import java.util.Scanner;
 public class Interface {
 
     public static posicaoXadrez lerPosicaoXadrez(Scanner sc) {
+        String s = sc.nextLine().trim().toLowerCase();
         try {
-            String s = sc.nextLine().trim();
             char coluna = s.charAt(0);
             int linha = Integer.parseInt(s.substring(1));
             return new posicaoXadrez(coluna, linha);
@@ -48,7 +49,9 @@ public class Interface {
         } else if (peca == null) {
             System.out.print("- ");
         } else {
-            System.out.print(peca + " ");
+            // brancas em maiúsculo, pretas em minúsculo
+            String letra = peca.toString();
+            System.out.print((peca.getCor() == Cor.BRANCO ? letra : letra.toLowerCase()) + " ");
         }
     }
 }
